@@ -1,4 +1,4 @@
-import Sidebar from "@/components/sidebar"; 
+import Sidebar from "@/components/sidebar";
 
 export default function DashboardLayout({
   children,
@@ -6,14 +6,13 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen bg-gray-100">
-    
+    <div className="flex min-h-screen bg-background">
       <Sidebar />
 
-      {/* B. The Main Content Area */}
-      {/* ml-64 pushes the content over so it's not hidden behind the fixed sidebar */}
-      <main className="flex-1 md:ml-64 p-8">
+      {/* Main content — offset by sidebar width on md+, add top padding on mobile for hamburger */}
+      <main className="flex-1 md:ml-64 p-4 sm:p-6 lg:p-8 pt-16 md:pt-6">
         {children}
       </main>
     </div>
-  )};
+  );
+}

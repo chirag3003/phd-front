@@ -1,95 +1,183 @@
 "use client";
 
+import {
+  BookOpen,
+  GraduationCap,
+  LayoutDashboard,
+  MenuIcon,
+  Users,
+  XIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const navItems = [
+  {
+    name: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+    description: "Overview & statistics",
+    exactMatch: true,
+  },
+  {
+    name: "Scholars",
+    href: "/dashboard/scholars",
+    icon: Users,
+    description: "All PhD scholars",
+    exactMatch: false,
+  },
+  {
+    name: "Supervisors",
+    href: "/dashboard/supervisors",
+    icon: BookOpen,
+    description: "Faculty supervisors",
+    exactMatch: false,
+  },
+];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
 
-  const navItems = [
-    { name: "Dashboard", href: "/dashboard" },
-    { name: "Student Detail", href: "/dashboard/student" },
-  ];
+  const isActive = (href: string, exactMatch: boolean) => {
+    if (exactMatch) return pathname === href;
+    // Scholars page is also active when viewing a scholar detail page
+    if (href === "/dashboard/scholars") {
+      return (
+        pathname === "/dashboard/scholars" ||
+        pathname.startsWith("/dashboard/student")
+      );
+    }
+    return pathname.startsWith(href);
+  };
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full">
+      {/* ── Logo / Branding ── */}
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-border">
+        <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary text-primary-foreground shadow-sm shrink-0">
+          <GraduationCap className="w-5 h-5" />
+        </div>
+        <div className="flex flex-col leading-tight">
+          <span className="text-base font-bold text-foreground tracking-tight">
+            MIT-WPU
+          </span>
+          <span className="text-xs text-muted-foreground font-medium">
+            PhD Portal
+          </span>
+        </div>
+      </div>
+
+      {/* ── Navigation ── */}
+      <nav className="flex-1 py-4 px-3 space-y-1 overflow-y-auto">
+        <p className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          Navigation
+        </p>
+        {navItems.map((item) => {
+          const active = isActive(item.href, item.exactMatch);
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setIsOpen(false)}
+            >
+              <div
+                className={cn(
+                  "flex items-center gap-3 px-3 py-3 rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer group",
+                  active
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "w-5 h-5 shrink-0",
+                    active
+                      ? "text-primary-foreground"
+                      : "text-muted-foreground group-hover:text-accent-foreground",
+                  )}
+                />
+                <div className="flex flex-col leading-tight">
+                  <span>{item.name}</span>
+                  {!active && (
+                    <span className="text-xs opacity-60 font-normal">
+                      {item.description}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* ── User Footer ── */}
+      <div className="p-4 border-t border-border">
+        <div className="flex items-center gap-3 p-3 rounded-lg bg-muted/50">
+          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary font-bold text-base shrink-0 border border-primary/20">
+            DS
+          </div>
+          <div className="flex flex-col leading-tight min-w-0">
+            <p className="text-sm font-semibold text-foreground truncate">
+              Dr. Supervisor
+            </p>
+            <p className="text-xs text-muted-foreground">Supervisor · Admin</p>
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-1.5 px-1">
+          <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
+          <span className="text-xs text-muted-foreground">
+            PhD Management System
+          </span>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <>
-      {/* 1. Mobile Menu Button (Hamburger) */}
-      {/* CHANGED: bg-white instead of bg-gray-900, text-gray-800 for visibility */}
-      <button
+      {/* ── Mobile hamburger button ── */}
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
         onClick={() => setIsOpen(!isOpen)}
-        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white text-gray-800 rounded-md shadow-lg border border-gray-200"
+        className="md:hidden fixed top-4 left-4 z-50 shadow-md bg-background"
+        aria-label={isOpen ? "Close menu" : "Open menu"}
       >
         {isOpen ? (
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+          <XIcon className="w-5 h-5" />
         ) : (
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+          <MenuIcon className="w-5 h-5" />
         )}
-      </button>
+      </Button>
 
-      {/* 2. Overlay (Mobile) */}
+      {/* ── Mobile overlay ── */}
       {isOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-30 md:hidden"
+        <button
+          type="button"
+          className="fixed inset-0 bg-black/40 z-30 md:hidden backdrop-blur-sm w-full h-full border-0 cursor-default"
           onClick={() => setIsOpen(false)}
+          aria-label="Close sidebar"
+          tabIndex={-1}
         />
       )}
 
-      {/* 3. The Sidebar Container */}
-      {/* THEME CHANGE: bg-slate-50 (Light) and text-slate-700 (Dark) */}
-      <div
-        className={`
-          fixed top-0 left-0 h-screen w-64 bg-slate-50 border-r border-gray-200 text-slate-700 flex flex-col z-40
-          transition-transform duration-300 ease-in-out
-          ${isOpen ? "translate-x-0" : "-translate-x-full"} 
-          md:translate-x-0 
-        `}
+      {/* ── Sidebar ── */}
+      <aside
+        className={cn(
+          "fixed top-0 left-0 h-screen w-64 bg-card border-r border-border z-40 shadow-sm",
+          "transition-transform duration-300 ease-in-out",
+          isOpen ? "translate-x-0" : "-translate-x-full",
+          "md:translate-x-0",
+        )}
       >
-        {/* Header / Logo Area */}
-        {/* MATCHING IMAGE: White background header with border */}
-        <div className="h-16 flex items-center px-6 bg-white border-b border-gray-200 shadow-sm">
-          <span className="text-xl font-bold text-blue-900">MIT-WPU PhD</span>
-        </div>
-
-        {/* Navigation Links */}
-        <nav className="flex-1 overflow-y-auto py-4">
-          <div className="px-3 space-y-1">
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link key={item.href} href={item.href} onClick={() => setIsOpen(false)}>
-                  <div
-                    className={`
-                      block px-4 py-3 text-sm font-medium rounded-md transition-colors duration-200 cursor-pointer
-                      ${
-                        isActive
-                          ? "bg-slate-200 text-slate-900 shadow-inner" // Active: Darker Gray background
-                          : "text-slate-600 hover:bg-white hover:text-slate-900 hover:shadow-sm" // Inactive: Hover turns white
-                      }
-                    `}
-                  >
-                    {item.name}
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
-
-        {/* Footer Area */}
-        <div className="p-4 border-t border-gray-200 bg-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold border border-blue-200">
-              S
-            </div>
-            <div>
-              <p className="text-sm font-bold text-gray-800">Dr. Supervisor</p>
-              <p className="text-xs text-gray-500">Admin</p>
-            </div>
-          </div>
-        </div>
-      </div>
+        <SidebarContent />
+      </aside>
     </>
   );
 }
