@@ -13,6 +13,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SUPERVISOR_REGISTRY } from "@/data/mockData";
 import { cn } from "@/lib/utils";
 import {
@@ -46,7 +53,12 @@ interface ScholarTableProps {
 
 export function ScholarTable({ students }: ScholarTableProps) {
   const [filterPhase, setFilterPhase] = useState<LifecyclePhase | "All">("All");
+  const [filterYear, setFilterYear] = useState<number | "All">("All");
   const [searchQuery, setSearchQuery] = useState("");
+
+  const uniqueYears = Array.from(
+    new Set(students.map((s) => s.batchYear))
+  ).sort((a, b) => b - a);
 
   const filtered = students.filter((student) => {
     const matchesPhase =
@@ -57,7 +69,8 @@ export function ScholarTable({ students }: ScholarTableProps) {
       student.registrationNumber
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
-    return matchesPhase && matchesSearch;
+    const matchesYear = filterYear === "All" || student.batchYear === filterYear;
+    return matchesPhase && matchesSearch && matchesYear;
   });
 
   return (
@@ -75,6 +88,24 @@ export function ScholarTable({ students }: ScholarTableProps) {
             className="pl-9 h-11 text-base"
           />
         </div>
+
+        {/* Year Filter */}
+        <Select
+          value={filterYear === "All" ? "All" : filterYear.toString()}
+          onValueChange={(val) => setFilterYear(val === "All" ? "All" : Number(val))}
+        >
+          <SelectTrigger className="h-11 w-full sm:w-[140px] shrink-0 text-base">
+            <SelectValue placeholder="Batch Year" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="All">All Years</SelectItem>
+            {uniqueYears.map((year) => (
+              <SelectItem key={year} value={year.toString()}>
+                {year}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {/* Phase filter chips — scrollable on mobile */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 shrink-0">

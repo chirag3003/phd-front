@@ -7,7 +7,7 @@ import {
   Circle,
   Lock,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -95,6 +95,19 @@ export function Timeline({ steps: initialSteps }: TimelineProps) {
 
   const completedCount = steps.filter((s) => s.status === "completed").length;
   const progressPercent = Math.round((completedCount / steps.length) * 100);
+
+  useEffect(() => {
+    if (expandedId) {
+      // Add a slight delay to allow React state to settle and DOM to update
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`step-${expandedId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [expandedId]);
 
   const handleComplete = (stepId: string, outcome?: "satisfactory") => {
     setSteps((prev) => {
@@ -194,7 +207,7 @@ export function Timeline({ steps: initialSteps }: TimelineProps) {
             );
 
             return (
-              <div key={step.id} className="relative flex gap-4">
+              <div key={step.id} id={`step-${step.id}`} className="relative flex gap-4">
                 {/* Step indicator */}
                 <div className="shrink-0 mt-4 relative z-10">
                   <StepIndicator status={step.status} index={index} />
@@ -284,9 +297,28 @@ export function Timeline({ steps: initialSteps }: TimelineProps) {
                     </Tooltip>
 
                     {/* Expanded content — sibling to the button, outside it */}
-                    {isOpen && phaseContent && (
+                    {isOpen && phaseContent && step.status !== "locked" && (
                       <div className="px-5 pb-5 border-t border-border/60 bg-muted/10">
                         {phaseContent}
+                      </div>
+                    )}
+
+                    {/* Locked state actions preview */}
+                    {step.status === "locked" && step.actions && step.actions.length > 0 && (
+                      <div className="px-5 pb-4 pt-1">
+                        <div className="p-3 rounded-xl border border-dashed border-border bg-muted/30 space-y-2.5">
+                          <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Upcoming Requirements</p>
+                          <div className="space-y-1.5">
+                            {step.actions.map((action, i) => (
+                              <div key={i} className="flex items-center gap-2.5 opacity-60">
+                                <div className="w-5 h-5 rounded-md border border-muted-foreground/40 flex items-center justify-center shrink-0 bg-muted/50">
+                                  <Lock className="w-3 h-3 text-muted-foreground" />
+                                </div>
+                                <span className="text-sm font-medium text-muted-foreground">{action.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     )}
                   </Card>
