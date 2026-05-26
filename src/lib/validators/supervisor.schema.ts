@@ -5,20 +5,21 @@ import { z } from "zod";
 // ---------------------------------------------------------------------------
 
 export const SupervisorSchema = z.object({
-  id: z.string(),
+  _id: z.string(),
   name: z.string().min(1, "Name is required"),
   email: z.string().email("Invalid email address"),
-  areasOfInterest: z.string(),
-  website: z.string().url("Invalid URL").nullable(),
-  contactNumber: z.string(),
+  interestArea: z.array(z.string()),
+  websiteLink: z.string().url("Invalid URL").optional().or(z.literal("")),
+  phoneNumber: z.string(),
   profilePicture: z.string().optional().nullable(),
-  assignedStudents: z.array(z.string()), // array of student IDs
-  department: z.string().optional(),
-  designation: z.string().optional(), // e.g. "Associate Professor"
+  department: z.string(),
+  designation: z.string().optional(),
 });
 
-// ---------------------------------------------------------------------------
-// Inferred TypeScript Types
-// ---------------------------------------------------------------------------
+export const CreateSupervisorInputSchema = SupervisorSchema.omit({ _id: true });
+export const UpdateSupervisorInputSchema = CreateSupervisorInputSchema.partial();
 
 export type Supervisor = z.infer<typeof SupervisorSchema>;
+export type CreateSupervisorInput = z.infer<typeof CreateSupervisorInputSchema>;
+export type UpdateSupervisorInput = z.infer<typeof UpdateSupervisorInputSchema>;
+

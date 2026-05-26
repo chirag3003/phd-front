@@ -23,62 +23,29 @@ export const CasteSchema = z.enum(["General", "OBC", "SC", "ST", "Other"]);
 // ---------------------------------------------------------------------------
 
 export const StudentSchema = z.object({
-  id: z.string(),
-  fullName: z.string().min(1, "Full name is required"),
-  registrationNumber: z.string().min(1, "Registration number is required"),
+  _id: z.string(),
+  name: z.string().min(1, "Name is required"),
+  prn: z.string().min(1, "PRN is required"),
   batchYear: z.number().int().min(2000).max(2100),
   department: z.string().min(1, "Department is required"),
-  currentPhase: LifecyclePhaseSchema,
-  detailedStatus: z.string(),
-  statusColor: StatusColorSchema,
-  lastActivityDate: z.string(), // ISO date string
-  // Extended profile fields (all optional — may not be filled at registration)
-  dateOfBirth: z.string().optional(), // ISO date string e.g. "1995-04-12"
-  admissionDate: z.string().optional(), // ISO date string e.g. "2024-07-01"
-  email: z.string().email("Invalid email address").optional().or(z.literal("")),
-  contactNumber: z.string().optional(),
-  caste: CasteSchema.optional(),
-  major: z.string().optional(), // Research specialization
+  courseProgress: z.string().optional(),
+  dateOfBirth: z.string().or(z.date()).optional(),
+  admissionDate: z.string().or(z.date()).optional(),
+  email: z.string().email("Invalid email address"),
+  phoneNumber: z.string(),
+  category: z.string().optional(),
+  specialization: z.string().optional(),
   gender: GenderSchema.optional(),
-  supervisorId: z.string().optional(), // FK → Supervisor.id
+  supervisorId: z.any().optional(), // Can be ID or populated object
 });
 
-export const ScholarProfileFormSchema = z.object({
-  fullName: z.string().min(2, "Full name must be at least 2 characters"),
-  registrationNumber: z
-    .string()
-    .min(3, "Registration number must be at least 3 characters"),
-  batchYear: z
-    .number()
-    .int()
-    .min(2000, "Batch year must be 2000 or later")
-    .max(2100, "Batch year must be 2100 or earlier"),
-  department: z.string().min(2, "Department must be at least 2 characters"),
-  // Extended fields — optional in the form
-  dateOfBirth: z.string().optional(),
-  admissionDate: z.string().optional(),
-  email: z.string().email("Invalid email address").optional().or(z.literal("")),
-  contactNumber: z.string().optional(),
-  caste: CasteSchema.optional(),
-  major: z.string().optional(),
-  gender: GenderSchema.optional(),
-  supervisorId: z.string().optional(),
-});
+export const CreateScholarInputSchema = StudentSchema.omit({ _id: true });
+export const UpdateScholarInputSchema = CreateScholarInputSchema.partial();
 
-// Keep the old name as an alias so existing imports don't break
-export const NewScholarFormSchema = ScholarProfileFormSchema;
-
-// ---------------------------------------------------------------------------
-// Inferred TypeScript Types
-// ---------------------------------------------------------------------------
-
-export type LifecyclePhase = z.infer<typeof LifecyclePhaseSchema>;
-export type StatusColor = z.infer<typeof StatusColorSchema>;
-export type Gender = z.infer<typeof GenderSchema>;
-export type Caste = z.infer<typeof CasteSchema>;
 export type Student = z.infer<typeof StudentSchema>;
-export type ScholarProfileForm = z.infer<typeof ScholarProfileFormSchema>;
-export type NewScholarForm = z.infer<typeof NewScholarFormSchema>;
+export type CreateScholarInput = z.infer<typeof CreateScholarInputSchema>;
+export type UpdateScholarInput = z.infer<typeof UpdateScholarInputSchema>;
+
 
 // ---------------------------------------------------------------------------
 // Phase color + label helpers (UI logic co-located with types)
