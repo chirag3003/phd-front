@@ -62,8 +62,14 @@ function toFormFields(student: Student): FormFields {
     registrationNumber: student.registrationNumber,
     batchYear: student.batchYear,
     department: student.department,
-    dateOfBirth: student.dateOfBirth ?? "",
-    admissionDate: student.admissionDate ?? "",
+    dateOfBirth:
+      typeof student.dateOfBirth === "string"
+        ? student.dateOfBirth
+        : student.dateOfBirth?.toISOString().slice(0, 10) ?? "",
+    admissionDate:
+      typeof student.admissionDate === "string"
+        ? student.admissionDate
+        : student.admissionDate?.toISOString().slice(0, 10) ?? "",
     email: student.email ?? "",
     contactNumber: student.contactNumber ?? "",
     caste: student.caste ?? "",

@@ -86,15 +86,30 @@ export function NewScholarDialog({ onRegister }: NewScholarDialogProps) {
         : form.supervisorId || undefined;
 
     const newStudent: Student = {
+      _id: `new-${Date.now()}`,
       id: `new-${Date.now()}`,
+      name: result.data.fullName,
       fullName: result.data.fullName,
+      prn: result.data.registrationNumber,
       registrationNumber: result.data.registrationNumber,
       batchYear: result.data.batchYear,
       department: result.data.department,
+      courseProgress: undefined,
       currentPhase: "Course Work",
       detailedStatus: "New registration — awaiting marksheet upload",
       statusColor: "gray",
       lastActivityDate: new Date().toISOString().split("T")[0],
+      email: undefined,
+      phoneNumber: undefined,
+      contactNumber: undefined,
+      category: undefined,
+      caste: undefined,
+      specialization: undefined,
+      major: undefined,
+      gender: undefined,
+      dateOfBirth: undefined,
+      admissionDate: undefined,
+      profilePicture: undefined,
       supervisorId: resolvedSupervisorId,
     };
 

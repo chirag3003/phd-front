@@ -2,44 +2,58 @@ import { z } from "zod";
 
 export const PhaseStatusSchema = z.enum(["pending", "approved", "rejected"]);
 
-export const BasePhaseSchema = z.object({
-  _id: z.string().optional(),
-  scholarId: z.string(),
+// Phase 1
+export const CreatePhase1InputSchema = z.object({
+  scholarId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Scholar ID"),
+  markSheetURL: z.string().url("Valid Mark Sheet URL is required"),
   status: PhaseStatusSchema.optional().default("pending"),
   submissionDate: z.string().or(z.date()),
-});
-
-// Phase 1 specific
-export const CreatePhase1InputSchema = BasePhaseSchema.extend({
-  markSheetURL: z.string().url("Valid Mark Sheet URL is required"),
 });
 
 export const Phase1Schema = CreatePhase1InputSchema.extend({
   _id: z.string(),
 });
 
-// Phase 2 specific
-export const CreatePhase2InputSchema = BasePhaseSchema.extend({
-  synopsisURL: z.string().url("Valid Synopsis URL is required"),
-  presentationURL: z.string().url().optional(),
+// Phase 2
+export const CreatePhase2InputSchema = z.object({
+  scholarId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Scholar ID"),
+  committeeMembers: z.array(z.string().min(1)).min(1, "At least one committee member is required"),
+  researchTitle: z.string().min(1, "Research title is required"),
+  approvalLetterURL: z.string().url("Valid Approval Letter URL is required"),
+  racDate: z.string().or(z.date()),
+  status: PhaseStatusSchema.optional().default("pending"),
 });
 
 export const Phase2Schema = CreatePhase2InputSchema.extend({
   _id: z.string(),
 });
 
-// Phase 3 specific
-export const CreatePhase3InputSchema = BasePhaseSchema.extend({
-  reportURL: z.string().url("Valid Report URL is required"),
+// Phase 3
+export const CreatePhase3InputSchema = z.object({
+  scholarId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Scholar ID"),
+  progressReportURL: z.string().url("Valid Progress Report URL is required"),
+  seminarNo: z.number().int().min(1).max(6),
+  status: z.enum(["approved", "rejected"]).optional(),
 });
 
 export const Phase3Schema = CreatePhase3InputSchema.extend({
   _id: z.string(),
 });
 
-// Phase 4 specific
-export const CreatePhase4InputSchema = BasePhaseSchema.extend({
-  thesisURL: z.string().url("Valid Thesis URL is required"),
+// Phase 4
+const StepSchema = z.object({
+  progressReportURL: z.string().url("Valid Progress Report URL is required"),
+  panelMembers: z.array(z.string().min(1)).optional(),
+});
+
+export const CreatePhase4InputSchema = z.object({
+  scholarId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid Scholar ID"),
+  stepA: StepSchema.optional(),
+  stepB: StepSchema.optional(),
+  stepC: StepSchema.optional(),
+  stepD: z.object({
+    markDegreeAwarded: z.boolean().optional(),
+  }).optional(),
 });
 
 export const Phase4Schema = CreatePhase4InputSchema.extend({

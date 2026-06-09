@@ -41,10 +41,10 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-function formatDate(iso: string | undefined): string {
+function formatDate(iso: string | Date | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
+  if (Number.isNaN(d.getTime())) return String(iso);
   return d.toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",

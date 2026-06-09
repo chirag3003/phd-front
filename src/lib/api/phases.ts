@@ -6,7 +6,7 @@ import {
   Phase3, Phase3Schema, CreatePhase3Input, CreatePhase3InputSchema,
   Phase4, Phase4Schema, CreatePhase4Input, CreatePhase4InputSchema
 } from "../validators/phase.schema";
-import { createApiResponseSchema } from "../validators/api.schema";
+import { createApiResponseSchema, PaginatedResponseSchema } from "../validators/api.schema";
 
 class PhaseApi<T extends z.ZodTypeAny, C extends z.ZodTypeAny> {
   constructor(
@@ -18,23 +18,28 @@ class PhaseApi<T extends z.ZodTypeAny, C extends z.ZodTypeAny> {
 
   async getAll(): Promise<z.infer<T>[]> {
     const res = await this.axios.get(`/${this.phase}`);
-    return createApiResponseSchema(z.array(this.schema)).parse(res.data).data;
+    const parsed = createApiResponseSchema(PaginatedResponseSchema(this.schema)).parse(
+      res.data,
+    ) as { data: { items: z.infer<T>[] } };
+    return parsed.data.items;
   }
 
   async getByScholarId(scholarId: string): Promise<z.infer<T>> {
     const res = await this.axios.get(`/${this.phase}/scholar/${scholarId}`);
-    return createApiResponseSchema(this.schema).parse(res.data).data;
+    return (createApiResponseSchema(this.schema).parse(res.data) as {
+      data: z.infer<T>;
+    }).data;
   }
 
   async create(data: z.infer<C>): Promise<z.infer<T>> {
     this.createSchema.parse(data);
     const res = await this.axios.post(`/${this.phase}`, data);
-    return createApiResponseSchema(this.schema).parse(res.data).data;
+    return this.schema.parse(res.data);
   }
 
   async update(id: string, data: Partial<z.infer<C>>): Promise<z.infer<T>> {
     const res = await this.axios.put(`/${this.phase}/${id}`, data);
-    return createApiResponseSchema(this.schema).parse(res.data).data;
+    return this.schema.parse(res.data);
   }
 }
 

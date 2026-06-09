@@ -14,7 +14,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { registerSupervisor, updateSupervisor } from "@/data/mockData";
-import { type Supervisor, SupervisorSchema } from "@/lib/validators";
+import {
+  DesignationSchema,
+  type Supervisor,
+  SupervisorSchema,
+} from "@/lib/validators";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -39,7 +43,7 @@ type FormFields = {
   email: string;
   contactNumber: string;
   department: string;
-  designation: string;
+  designation: "" | Supervisor["designation"];
   areasOfInterest: string;
   website: string;
 };
@@ -136,13 +140,20 @@ export function EditSupervisorDialog({
 
     const updated: Supervisor = {
       id: supervisor?.id ?? generateId(),
+      _id: supervisor?._id ?? supervisor?.id ?? generateId(),
       name: fields.name,
       email: fields.email,
       contactNumber: fields.contactNumber,
-      department: fields.department || undefined,
+      phoneNumber: fields.contactNumber,
+      department: fields.department,
       designation: fields.designation || undefined,
       areasOfInterest: fields.areasOfInterest,
+      interestArea: fields.areasOfInterest
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
       website: fields.website || null,
+      websiteLink: fields.website || null,
       profilePicture: supervisor?.profilePicture ?? null,
       assignedStudents: supervisor?.assignedStudents ?? [],
     };

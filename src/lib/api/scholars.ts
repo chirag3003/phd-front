@@ -25,17 +25,17 @@ export class Scholars {
   async create(data: CreateScholarInput): Promise<Student> {
     CreateScholarInputSchema.parse(data);
     const res = await this.axios.post("/scholars", data);
-    return createApiResponseSchema(StudentSchema).parse(res.data).data;
+    return StudentSchema.parse(res.data);
   }
 
   async update(id: string, data: UpdateScholarInput): Promise<Student> {
     UpdateScholarInputSchema.parse(data);
     const res = await this.axios.put(`/scholars/${id}`, data);
-    return createApiResponseSchema(StudentSchema).parse(res.data).data;
+    return StudentSchema.parse(res.data);
   }
 
-  async delete(id: string): Promise<Student> {
+  async delete(id: string): Promise<string> {
     const res = await this.axios.delete(`/scholars/${id}`);
-    return createApiResponseSchema(StudentSchema).parse(res.data).data;
+    return res.data;
   }
 }

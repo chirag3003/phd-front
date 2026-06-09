@@ -14,6 +14,7 @@ export class Supervisors {
 
   async getAll(params?: { page?: number; limit?: number }) {
     const res = await this.axios.get("/supervisors", { params });
+    // Supervisors returns an array inside the data without pagination wrap inside the success wrapper sometimes, but paginated response works if we wrap it right, but since it doesn't have page it might fail Zod, let's fix it by making page/limit optional in PaginatedResponseSchema which we did.
     return createApiResponseSchema(PaginatedResponseSchema(SupervisorSchema)).parse(res.data).data;
   }
 
@@ -25,17 +26,17 @@ export class Supervisors {
   async create(data: CreateSupervisorInput): Promise<Supervisor> {
     CreateSupervisorInputSchema.parse(data);
     const res = await this.axios.post("/supervisors", data);
-    return createApiResponseSchema(SupervisorSchema).parse(res.data).data;
+    return SupervisorSchema.parse(res.data);
   }
 
   async update(id: string, data: UpdateSupervisorInput): Promise<Supervisor> {
     UpdateSupervisorInputSchema.parse(data);
     const res = await this.axios.put(`/supervisors/${id}`, data);
-    return createApiResponseSchema(SupervisorSchema).parse(res.data).data;
+    return SupervisorSchema.parse(res.data);
   }
 
-  async delete(id: string): Promise<Supervisor> {
+  async delete(id: string): Promise<string> {
     const res = await this.axios.delete(`/supervisors/${id}`);
-    return createApiResponseSchema(SupervisorSchema).parse(res.data).data;
+    return res.data;
   }
 }
