@@ -1,29 +1,53 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NewScholarDialog } from "@/components/dashboard/new-scholar-dialog";
 import { ScholarTable } from "@/components/dashboard/scholar-table";
-import { MOCK_STUDENTS } from "@/data/mockData";
+import api from "@/lib/api";
 import type { Student } from "@/lib/validators";
 
 export default function ScholarsPage() {
-  const [students, setStudents] = useState<Student[]>(MOCK_STUDENTS);
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.scholars
+      .getAll()
+      .then((res) => {
+        setStudents(res.items);
+      })
+      .catch((err) => {
+        console.error("Failed to load scholars", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, []);
 
   const handleRegister = (newStudent: Student) => {
     setStudents((prev) => [newStudent, ...prev]);
   };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center space-y-2">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
+          <p className="text-sm text-muted-foreground">Loading scholars...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       {/* ── Page Header ── */}
       <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">
-            Scholar Directory
-          </h1>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight">Scholar Directory</h1>
           <p className="text-muted-foreground mt-1.5 text-base">
-            Browse and manage all registered PhD scholars. Click a scholar to
-            view their full lifecycle timeline.
+            Browse and manage all registered PhD scholars. Click a scholar to view their full
+            lifecycle timeline.
           </p>
         </div>
         <div className="shrink-0">

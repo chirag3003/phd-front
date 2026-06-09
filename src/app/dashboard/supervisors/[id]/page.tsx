@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { STUDENT_REGISTRY, SUPERVISOR_REGISTRY } from "@/data/mockData";
+import api from "@/lib/api";
 import type { Student, Supervisor } from "@/lib/validators";
 
 interface PageProps {
@@ -26,23 +26,45 @@ interface PageProps {
 export default function SupervisorDetailPage({ params }: PageProps) {
   const { id } = use(params);
 
-  const [supervisor, setSupervisor] = useState<Supervisor | undefined>(() =>
-    SUPERVISOR_REGISTRY.get(id),
-  );
+  const [supervisor, setSupervisor] = useState<Supervisor | undefined>(undefined);
   const [assignedStudents, setAssignedStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
 
-  // Resolve assigned students
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const sup = await api.supervisors.getById(id);
+      setSupervisor(sup);
+
+      const scholarsRes = await api.scholars.getAll();
+      const students = scholarsRes.items.filter((s: Student) => s.supervisorId === id);
+      setAssignedStudents(students);
+    } catch (err) {
+      console.error("Failed to load supervisor details", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (!supervisor) return;
-    const students = supervisor.assignedStudents
-      .map((sid) => STUDENT_REGISTRY.get(sid))
-      .filter((s): s is Student => s !== undefined);
-    setAssignedStudents(students);
-  }, [supervisor]);
+    loadData();
+  }, [id]);
 
   function handleSave(updated: Supervisor) {
     setSupervisor(updated);
+    loadData();
+  }
+
+  if (loading && !supervisor) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center space-y-2">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
+          <p className="text-sm text-muted-foreground">Loading supervisor profile...</p>
+        </div>
+      </div>
+    );
   }
 
   if (!supervisor) {
@@ -86,13 +108,11 @@ export default function SupervisorDetailPage({ params }: PageProps) {
       {/* Supervisor profile card + Edit button */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-4 flex-wrap">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Supervisor Profile
-          </h1>
+          <h1 className="text-2xl font-bold text-gray-900 font-sans">Supervisor Profile</h1>
           <Button
             size="lg"
             variant="outline"
-            className="gap-2 shrink-0"
+            className="gap-2 shrink-0 h-11"
             onClick={() => setEditOpen(true)}
           >
             <Pencil className="h-4 w-4" />
@@ -106,7 +126,7 @@ export default function SupervisorDetailPage({ params }: PageProps) {
 
       {/* Assigned Scholars */}
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-gray-900">
+        <h2 className="text-xl font-semibold text-gray-900 font-sans">
           Assigned Scholars
           <span className="ml-2 text-base font-normal text-muted-foreground">
             ({assignedStudents.length})

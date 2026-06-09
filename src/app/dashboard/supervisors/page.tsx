@@ -5,21 +5,47 @@ import { useEffect, useState } from "react";
 import { EditSupervisorDialog } from "@/components/supervisor/edit-supervisor-dialog";
 import { SupervisorTable } from "@/components/supervisor/supervisor-table";
 import { Button } from "@/components/ui/button";
-import { SUPERVISOR_REGISTRY } from "@/data/mockData";
+import api from "@/lib/api";
 import type { Supervisor } from "@/lib/validators";
 
 export default function SupervisorsPage() {
   const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  // Load from registry on mount
+  const loadSupervisors = () => {
+    setLoading(true);
+    api.supervisors
+      .getAll()
+      .then((res) => {
+        setSupervisors(res.items);
+      })
+      .catch((err) => {
+        console.error("Failed to load supervisors", err);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  };
+
   useEffect(() => {
-    setSupervisors(Array.from(SUPERVISOR_REGISTRY.values()));
+    loadSupervisors();
   }, []);
 
   function handleSave(_supervisor: Supervisor) {
-    setSupervisors(Array.from(SUPERVISOR_REGISTRY.values()));
+    loadSupervisors();
     setDialogOpen(false);
+  }
+
+  if (loading && supervisors.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center space-y-2">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
+          <p className="text-sm text-muted-foreground">Loading supervisors...</p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -27,16 +53,12 @@ export default function SupervisorsPage() {
       {/* Page header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Supervisors</h1>
+          <h1 className="text-2xl font-bold text-gray-900 font-sans">Supervisors</h1>
           <p className="text-muted-foreground mt-1 text-base">
             Manage faculty supervisors and their assigned scholars.
           </p>
         </div>
-        <Button
-          size="lg"
-          className="gap-2 shrink-0"
-          onClick={() => setDialogOpen(true)}
-        >
+        <Button size="lg" className="gap-2 shrink-0 h-11" onClick={() => setDialogOpen(true)}>
           <UserPlus className="h-5 w-5" />
           Add Supervisor
         </Button>
@@ -46,11 +68,7 @@ export default function SupervisorsPage() {
       <SupervisorTable supervisors={supervisors} />
 
       {/* Add Supervisor dialog */}
-      <EditSupervisorDialog
-        open={dialogOpen}
-        onOpenChange={setDialogOpen}
-        onSave={handleSave}
-      />
+      <EditSupervisorDialog open={dialogOpen} onOpenChange={setDialogOpen} onSave={handleSave} />
     </div>
   );
 }
