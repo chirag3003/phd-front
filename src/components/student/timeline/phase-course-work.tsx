@@ -50,11 +50,13 @@ export function PhaseCourseWork({
   }
 
   const handleSubmit = async () => {
+    if (!marksheetFile) return;
     try {
       setSubmitting(true);
+      const marksheetUrl = await api.uploads.uploadFile(marksheetFile.file, "marksheets");
       await api.phases.phase1.create({
         scholarId,
-        markSheetURL: "https://example.com/marksheet.pdf",
+        markSheetURL: marksheetUrl,
         submissionDate: new Date().toISOString(),
         status: "approved",
       });

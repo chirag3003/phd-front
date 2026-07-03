@@ -1,11 +1,24 @@
 "use client";
 
-import { ChevronRight, Pencil } from "lucide-react";
+import { ChevronRight, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { ScholarTable } from "@/components/dashboard/scholar-table";
 import { EditSupervisorDialog } from "@/components/supervisor/edit-supervisor-dialog";
 import { SupervisorCard } from "@/components/supervisor/supervisor-card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -25,11 +38,13 @@ interface PageProps {
 
 export default function SupervisorDetailPage({ params }: PageProps) {
   const { id } = use(params);
+  const router = useRouter();
 
   const [supervisor, setSupervisor] = useState<Supervisor | undefined>(undefined);
   const [assignedStudents, setAssignedStudents] = useState<Student[]>([]);
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadData = async () => {
     try {
@@ -37,9 +52,8 @@ export default function SupervisorDetailPage({ params }: PageProps) {
       const sup = await api.supervisors.getById(id);
       setSupervisor(sup);
 
-      const scholarsRes = await api.scholars.getAll();
-      const students = scholarsRes.items.filter((s: Student) => s.supervisorId === id);
-      setAssignedStudents(students);
+      const scholarsRes = await api.scholars.getBySupervisorId(id);
+      setAssignedStudents(scholarsRes.items);
     } catch (err) {
       console.error("Failed to load supervisor details", err);
     } finally {
@@ -54,6 +68,21 @@ export default function SupervisorDetailPage({ params }: PageProps) {
   function handleSave(updated: Supervisor) {
     setSupervisor(updated);
     loadData();
+  }
+
+  async function handleDelete() {
+    try {
+      setDeleting(true);
+      await api.supervisors.delete(id);
+      toast.success("Supervisor deleted successfully");
+      router.push("/dashboard/supervisors");
+    } catch (err: any) {
+      toast.error("Failed to delete supervisor", {
+        description: err.response?.data?.message || err.message,
+      });
+    } finally {
+      setDeleting(false);
+    }
   }
 
   if (loading && !supervisor) {
@@ -109,15 +138,44 @@ export default function SupervisorDetailPage({ params }: PageProps) {
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-4 flex-wrap">
           <h1 className="text-2xl font-bold text-gray-900 font-sans">Supervisor Profile</h1>
-          <Button
-            size="lg"
-            variant="outline"
-            className="gap-2 shrink-0 h-11"
-            onClick={() => setEditOpen(true)}
-          >
-            <Pencil className="h-4 w-4" />
-            Edit Profile
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              size="lg"
+              variant="outline"
+              className="gap-2 shrink-0 h-11"
+              onClick={() => setEditOpen(true)}
+            >
+              <Pencil className="h-4 w-4" />
+              Edit Profile
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="lg" variant="destructive" className="gap-2 shrink-0 h-11">
+                  <Trash2 className="h-4 w-4" />
+                  Delete
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Supervisor?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete <strong>{supervisor.name}</strong>. Assigned scholars
+                    will be unassigned. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive hover:bg-destructive/90"
+                    onClick={handleDelete}
+                    disabled={deleting}
+                  >
+                    {deleting ? "Deleting..." : "Delete Supervisor"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </div>
         <SupervisorCard supervisor={supervisor} />
       </div>
@@ -133,7 +191,7 @@ export default function SupervisorDetailPage({ params }: PageProps) {
           </span>
         </h2>
         {assignedStudents.length > 0 ? (
-          <ScholarTable students={assignedStudents} />
+          <ScholarTable students={assignedStudents} supervisors={supervisor ? [supervisor] : []} />
         ) : (
           <p className="text-muted-foreground text-base py-6">
             No scholars assigned to this supervisor yet.

@@ -20,13 +20,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SUPERVISOR_REGISTRY } from "@/data/mockData";
-import { cn } from "@/lib/utils";
+import { cn, getInitials } from "@/lib/utils";
 import {
   type LifecyclePhase,
   PHASE_CONFIG,
   STATUS_COLOR_CONFIG,
   type Student,
+  type Supervisor,
 } from "@/lib/validators";
 
 const ALL_PHASES: (LifecyclePhase | "All")[] = [
@@ -34,27 +34,20 @@ const ALL_PHASES: (LifecyclePhase | "All")[] = [
   "Course Work",
   "Research (RAC)",
   "Progress Loop",
-  "Thesis Submission",
   "Defense",
 ];
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-}
-
 interface ScholarTableProps {
   students: Student[];
+  supervisors?: Supervisor[];
 }
 
-export function ScholarTable({ students }: ScholarTableProps) {
+export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) {
   const [filterPhase, setFilterPhase] = useState<LifecyclePhase | "All">("All");
   const [filterYear, setFilterYear] = useState<number | "All">("All");
   const [searchQuery, setSearchQuery] = useState("");
+
+  const supervisorMap = new Map(supervisors.map((s) => [s.id, s]));
 
   const uniqueYears = Array.from(
     new Set(students.map((s) => s.batchYear))
@@ -177,7 +170,7 @@ export function ScholarTable({ students }: ScholarTableProps) {
                   const phaseConfig = PHASE_CONFIG[student.currentPhase];
                   const statusConfig = STATUS_COLOR_CONFIG[student.statusColor];
                   const supervisor = student.supervisorId
-                    ? SUPERVISOR_REGISTRY.get(student.supervisorId)
+                    ? supervisorMap.get(student.supervisorId)
                     : undefined;
                   return (
                     <TableRow

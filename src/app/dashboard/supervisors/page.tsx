@@ -12,9 +12,11 @@ export default function SupervisorsPage() {
   const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const loadSupervisors = () => {
     setLoading(true);
+    setError(null);
     api.supervisors
       .getAll()
       .then((res) => {
@@ -22,6 +24,7 @@ export default function SupervisorsPage() {
       })
       .catch((err) => {
         console.error("Failed to load supervisors", err);
+        setError("Failed to load supervisors. Please check if the server is running.");
       })
       .finally(() => {
         setLoading(false);
@@ -43,6 +46,19 @@ export default function SupervisorsPage() {
         <div className="text-center space-y-2">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
           <p className="text-sm text-muted-foreground">Loading supervisors...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error && supervisors.length === 0) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center space-y-3">
+          <p className="text-sm text-destructive font-medium">{error}</p>
+          <Button onClick={loadSupervisors} variant="outline" size="sm">
+            Retry
+          </Button>
         </div>
       </div>
     );

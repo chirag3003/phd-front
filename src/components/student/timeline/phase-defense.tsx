@@ -147,10 +147,13 @@ export function PhaseDefense({ scholarId, isCompleted, onRefresh }: PhaseDefense
     try {
       setSubmitting(true);
       if (step === "presynopsis") {
+        const file = files.presynopsis;
+        if (!file) return;
+        const fileUrl = await api.uploads.uploadFile(file.file, "defense");
         const payload = {
           scholarId,
           stepA: {
-            progressReportURL: "https://example.com/pre-synopsis-report.pdf",
+            progressReportURL: fileUrl,
             panelMembers: panelMembers.presynopsis.filter((m) => m.trim().length > 0),
           },
         };
@@ -165,9 +168,12 @@ export function PhaseDefense({ scholarId, isCompleted, onRefresh }: PhaseDefense
         setPhase4Record(record);
         toast.success("Pre-synopsis approved successfully");
       } else if (step === "synopsis") {
+        const file = files.synopsis;
+        if (!file) return;
+        const fileUrl = await api.uploads.uploadFile(file.file, "defense");
         const payload = {
           stepB: {
-            progressReportURL: "https://example.com/synopsis-report.pdf",
+            progressReportURL: fileUrl,
             panelMembers: panelMembers.synopsis.filter((m) => m.trim().length > 0),
           },
         };
@@ -175,9 +181,12 @@ export function PhaseDefense({ scholarId, isCompleted, onRefresh }: PhaseDefense
         setPhase4Record(record);
         toast.success("Synopsis submitted successfully");
       } else if (step === "thesis") {
+        const file = files.thesis;
+        if (!file) return;
+        const fileUrl = await api.uploads.uploadFile(file.file, "defense");
         const payload = {
           stepC: {
-            progressReportURL: "https://example.com/thesis-draft.pdf",
+            progressReportURL: fileUrl,
             panelMembers: panelMembers.thesis.filter((m) => m.trim().length > 0),
           },
         };

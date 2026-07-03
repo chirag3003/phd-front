@@ -10,10 +10,25 @@ import {
   Microscope,
   Phone,
   ShieldCheck,
+  Trash2,
   UserCircle2,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
 import { SupervisorCard } from "@/components/supervisor/supervisor-card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -22,8 +37,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import api from "@/lib/api";
+import { cn, getInitials } from "@/lib/utils";
 import {
   PHASE_CONFIG,
   STATUS_COLOR_CONFIG,
@@ -31,15 +48,6 @@ import {
   type Supervisor,
 } from "@/lib/validators";
 import { EditScholarDialog } from "./edit-scholar-dialog";
-
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-}
 
 function formatDate(iso: string | Date | undefined): string {
   if (!iso) return "—";
@@ -83,15 +91,34 @@ interface StudentHeaderProps {
   student: Student;
   supervisor?: Supervisor;
   onSave?: (updated: Student) => void;
+  onDelete?: () => void;
 }
 
 export function StudentHeader({
   student,
   supervisor,
   onSave,
+  onDelete,
 }: StudentHeaderProps) {
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
   const phaseConfig = PHASE_CONFIG[student.currentPhase];
   const statusConfig = STATUS_COLOR_CONFIG[student.statusColor];
+
+  const handleDelete = async () => {
+    try {
+      setDeleting(true);
+      await api.scholars.delete(student._id || student.id);
+      toast.success("Scholar deleted successfully");
+      router.push("/dashboard");
+    } catch (err: any) {
+      toast.error("Failed to delete scholar", {
+        description: err.response?.data?.message || err.message,
+      });
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -149,7 +176,7 @@ export function StudentHeader({
               </div>
             </div>
 
-            {/* Right: phase badge + status dot + edit button */}
+            {/* Right: phase badge + status dot + edit/delete buttons */}
             <div className="flex sm:flex-col items-start sm:items-end gap-2">
               <span
                 className={cn(
@@ -171,9 +198,38 @@ export function StudentHeader({
                   {student.detailedStatus}
                 </span>
               </span>
-              {onSave && (
-                <EditScholarDialog student={student} onSave={onSave} />
-              )}
+              <div className="flex items-center gap-2">
+                {onSave && (
+                  <EditScholarDialog student={student} onSave={onSave} />
+                )}
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button type="button" variant="destructive" size="sm" className="h-9 gap-1.5">
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete Scholar?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        This will permanently delete <strong>{student.fullName}</strong> and all
+                        associated phase records. This action cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive hover:bg-destructive/90"
+                        onClick={handleDelete}
+                        disabled={deleting}
+                      >
+                        {deleting ? "Deleting..." : "Delete Scholar"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </div>
             </div>
           </div>
 

@@ -88,13 +88,16 @@ export function PhaseRac({ scholarId, isCompleted, onRefresh }: PhaseRacProps) {
   }
 
   const handleSubmit = async () => {
+    if (!titleApprovalFile || !registrationFile) return;
     try {
       setSubmitting(true);
+      const approvalUrl = await api.uploads.uploadFile(titleApprovalFile.file, "rac");
+      const registrationUrl = await api.uploads.uploadFile(registrationFile.file, "rac");
       await api.phases.phase2.create({
         scholarId,
         committeeMembers: members.filter((m) => m.trim().length > 0),
         researchTitle: title,
-        approvalLetterURL: "https://example.com/title-approval.pdf",
+        approvalLetterURL: approvalUrl,
         racDate: new Date().toISOString(),
         status: "approved",
       });

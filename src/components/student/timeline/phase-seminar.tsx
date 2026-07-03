@@ -66,11 +66,14 @@ export function PhaseSeminar({
   }
 
   const handleSubmit = async () => {
+    const fileToUpload = revisedReportFile || reportFile;
+    if (!fileToUpload) return;
     try {
       setSubmitting(true);
+      const reportUrl = await api.uploads.uploadFile(fileToUpload.file, "seminars");
       await api.phases.phase3.create({
         scholarId,
-        progressReportURL: "https://example.com/progress-report.pdf",
+        progressReportURL: reportUrl,
         seminarNo: seminarNumber,
         status: "approved",
       });

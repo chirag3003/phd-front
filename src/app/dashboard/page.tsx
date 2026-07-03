@@ -4,27 +4,36 @@ import { useEffect, useState } from "react";
 import { NewScholarDialog } from "@/components/dashboard/new-scholar-dialog";
 import { ScholarTable } from "@/components/dashboard/scholar-table";
 import { StatCards } from "@/components/dashboard/stat-cards";
+import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import api from "@/lib/api";
-import type { Student } from "@/lib/validators";
+import type { Student, Supervisor } from "@/lib/validators";
 
 export default function DashboardPage() {
   const [students, setStudents] = useState<Student[]>([]);
-  const [supervisorCount, setSupervisorCount] = useState(0);
+  const [supervisors, setSupervisors] = useState<Supervisor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadData = () => {
+    setLoading(true);
+    setError(null);
     Promise.all([api.scholars.getAll(), api.supervisors.getAll()])
       .then(([scholarRes, supervisorRes]) => {
         setStudents(scholarRes.items);
-        setSupervisorCount(supervisorRes.total);
+        setSupervisors(supervisorRes.items);
       })
       .catch((err) => {
         console.error("Failed to load dashboard data", err);
+        setError("Failed to load dashboard data. Please check if the server is running.");
       })
       .finally(() => {
         setLoading(false);
       });
+  };
+
+  useEffect(() => {
+    loadData();
   }, []);
 
   const handleRegister = (newStudent: Student) => {
@@ -37,6 +46,19 @@ export default function DashboardPage() {
         <div className="text-center space-y-2">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
           <p className="text-sm text-muted-foreground">Loading dashboard data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center space-y-3">
+          <p className="text-sm text-destructive font-medium">{error}</p>
+          <Button onClick={loadData} variant="outline" size="sm">
+            Retry
+          </Button>
         </div>
       </div>
     );
@@ -60,7 +82,7 @@ export default function DashboardPage() {
       </header>
 
       {/* ── Stat Cards ── */}
-      <StatCards students={students} supervisorCount={supervisorCount} />
+      <StatCards students={students} supervisorCount={supervisors.length} />
 
       <Separator />
 
@@ -72,7 +94,7 @@ export default function DashboardPage() {
             Click on a scholar to view their full PhD lifecycle timeline.
           </p>
         </div>
-        <ScholarTable students={students} />
+        <ScholarTable students={students} supervisors={supervisors} />
       </section>
     </div>
   );

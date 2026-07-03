@@ -22,6 +22,11 @@ export class Scholars {
     return createApiResponseSchema(StudentSchema).parse(res.data).data;
   }
 
+  async getBySupervisorId(supervisorId: string) {
+    const res = await this.axios.get(`/scholars/supervisor/${supervisorId}`);
+    return createApiResponseSchema(PaginatedResponseSchema(StudentSchema)).parse(res.data).data;
+  }
+
   async create(data: CreateScholarInput): Promise<Student> {
     CreateScholarInputSchema.parse(data);
     const res = await this.axios.post("/scholars", data);

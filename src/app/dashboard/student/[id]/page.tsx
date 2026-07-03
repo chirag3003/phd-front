@@ -1,18 +1,17 @@
 "use client";
 
-import { notFound } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { StudentHeader } from "@/components/student/student-header";
 import { Timeline } from "@/components/student/timeline/timeline";
 import api from "@/lib/api";
-import type { Student, Supervisor, TimelineStep } from "@/lib/validators";
+import type { Phase1, Phase2, Phase3, Phase4, Student, Supervisor, TimelineStep } from "@/lib/validators";
 
 function mapPhasesToSteps(
   student: Student,
-  p1: any,
-  p2: any,
-  p3List: any[] | null,
-  p4: any
+  p1: Phase1 | null,
+  p2: Phase2 | null,
+  p3List: Phase3[] | null,
+  p4: Phase4 | null
 ): TimelineStep[] {
   // Phase 1
   let p1Status: "completed" | "active" | "locked" = "active";
