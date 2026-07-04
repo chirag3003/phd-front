@@ -1,11 +1,24 @@
 "use client";
 
-import { ChevronRight, Pencil } from "lucide-react";
+import { ChevronRight, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { ScholarTable } from "@/components/dashboard/scholar-table";
 import { EditSupervisorDialog } from "@/components/supervisor/edit-supervisor-dialog";
 import { SupervisorCard } from "@/components/supervisor/supervisor-card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,7 +29,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { STUDENT_REGISTRY, SUPERVISOR_REGISTRY } from "@/data/mockData";
+import api from "@/lib/api";
 import type { Student, Supervisor } from "@/lib/validators";
 
 interface PageProps {
@@ -25,24 +38,62 @@ interface PageProps {
 
 export default function SupervisorDetailPage({ params }: PageProps) {
   const { id } = use(params);
+  const router = useRouter();
 
-  const [supervisor, setSupervisor] = useState<Supervisor | undefined>(() =>
-    SUPERVISOR_REGISTRY.get(id),
-  );
+  const [supervisor, setSupervisor] = useState<Supervisor | undefined>(undefined);
   const [assignedStudents, setAssignedStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  // Resolve assigned students
+  const loadData = async () => {
+    try {
+      setLoading(true);
+      const sup = await api.supervisors.getById(id);
+      setSupervisor(sup);
+
+      const scholarsRes = await api.scholars.getBySupervisorId(id);
+      setAssignedStudents(scholarsRes.items);
+    } catch (err) {
+      console.error("Failed to load supervisor details", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (!supervisor) return;
-    const students = supervisor.assignedStudents
-      .map((sid) => STUDENT_REGISTRY.get(sid))
-      .filter((s): s is Student => s !== undefined);
-    setAssignedStudents(students);
-  }, [supervisor]);
+    loadData();
+  }, [id]);
 
   function handleSave(updated: Supervisor) {
     setSupervisor(updated);
+    loadData();
+  }
+
+  async function handleDelete() {
+    try {
+      setDeleting(true);
+      await api.supervisors.delete(id);
+      toast.success("Supervisor deleted successfully");
+      router.push("/dashboard/supervisors");
+    } catch (err: any) {
+      toast.error("Failed to delete supervisor", {
+        description: err.response?.data?.message || err.message,
+      });
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  if (loading && !supervisor) {
+    return (
+      <div className="flex items-center justify-center min-h-[50vh]">
+        <div className="text-center space-y-2">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto" />
+          <p className="text-sm text-muted-foreground">Loading supervisor profile...</p>
+        </div>
+      </div>
+    );
   }
 
   if (!supervisor) {
@@ -86,18 +137,45 @@ export default function SupervisorDetailPage({ params }: PageProps) {
       {/* Supervisor profile card + Edit button */}
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-4 flex-wrap">
-          <h1 className="text-2xl font-bold text-gray-900">
-            Supervisor Profile
-          </h1>
-          <Button
-            size="lg"
-            variant="outline"
-            className="gap-2 shrink-0"
-            onClick={() => setEditOpen(true)}
-          >
-            <Pencil className="h-4 w-4" />
-            Edit Profile
-          </Button>
+          <h1 className="text-2xl font-bold text-gray-900 font-sans">Supervisor Profile</h1>
+          <div className="flex items-center gap-2">
+            <Button
+              size="lg"
+              variant="outline"
+              className="gap-2 shrink-0 h-11"
+              onClick={() => setEditOpen(true)}
+            >
+              <Pencil className="h-4 w-4" />
+              Edit Profile
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="lg" variant="destructive" className="gap-2 shrink-0 h-11">
+                  <Trash2 className="h-4 w-4" />
+                  Delete
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Supervisor?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will permanently delete <strong>{supervisor.name}</strong>. Assigned scholars
+                    will be unassigned. This action cannot be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    className="bg-destructive hover:bg-destructive/90"
+                    onClick={handleDelete}
+                    disabled={deleting}
+                  >
+                    {deleting ? "Deleting..." : "Delete Supervisor"}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
         </div>
         <SupervisorCard supervisor={supervisor} />
       </div>
@@ -106,14 +184,14 @@ export default function SupervisorDetailPage({ params }: PageProps) {
 
       {/* Assigned Scholars */}
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-gray-900">
+        <h2 className="text-xl font-semibold text-gray-900 font-sans">
           Assigned Scholars
           <span className="ml-2 text-base font-normal text-muted-foreground">
             ({assignedStudents.length})
           </span>
         </h2>
         {assignedStudents.length > 0 ? (
-          <ScholarTable students={assignedStudents} />
+          <ScholarTable students={assignedStudents} supervisors={supervisor ? [supervisor] : []} />
         ) : (
           <p className="text-muted-foreground text-base py-6">
             No scholars assigned to this supervisor yet.

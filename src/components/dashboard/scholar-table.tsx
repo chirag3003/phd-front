@@ -13,13 +13,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SUPERVISOR_REGISTRY } from "@/data/mockData";
-import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn, getInitials } from "@/lib/utils";
 import {
   type LifecyclePhase,
   PHASE_CONFIG,
   STATUS_COLOR_CONFIG,
   type Student,
+  type Supervisor,
 } from "@/lib/validators";
 
 const ALL_PHASES: (LifecyclePhase | "All")[] = [
@@ -27,26 +34,24 @@ const ALL_PHASES: (LifecyclePhase | "All")[] = [
   "Course Work",
   "Research (RAC)",
   "Progress Loop",
-  "Thesis Submission",
   "Defense",
 ];
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-}
-
 interface ScholarTableProps {
   students: Student[];
+  supervisors?: Supervisor[];
 }
 
-export function ScholarTable({ students }: ScholarTableProps) {
+export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) {
   const [filterPhase, setFilterPhase] = useState<LifecyclePhase | "All">("All");
+  const [filterYear, setFilterYear] = useState<number | "All">("All");
   const [searchQuery, setSearchQuery] = useState("");
+
+  const supervisorMap = new Map(supervisors.map((s) => [s.id, s]));
+
+  const uniqueYears = Array.from(
+    new Set(students.map((s) => s.batchYear))
+  ).sort((a, b) => b - a);
 
   const filtered = students.filter((student) => {
     const matchesPhase =
@@ -57,7 +62,8 @@ export function ScholarTable({ students }: ScholarTableProps) {
       student.registrationNumber
         .toLowerCase()
         .includes(searchQuery.toLowerCase());
-    return matchesPhase && matchesSearch;
+    const matchesYear = filterYear === "All" || student.batchYear === filterYear;
+    return matchesPhase && matchesSearch && matchesYear;
   });
 
   return (
@@ -75,6 +81,24 @@ export function ScholarTable({ students }: ScholarTableProps) {
             className="pl-9 h-11 text-base"
           />
         </div>
+
+        {/* Year Filter */}
+        <Select
+          value={filterYear === "All" ? "All" : filterYear.toString()}
+          onValueChange={(val) => setFilterYear(val === "All" ? "All" : Number(val))}
+        >
+          <SelectTrigger className="h-11 w-full sm:w-[140px] shrink-0 text-base">
+            <SelectValue placeholder="Batch Year" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="All">All Years</SelectItem>
+            {uniqueYears.map((year) => (
+              <SelectItem key={year} value={year.toString()}>
+                {year}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {/* Phase filter chips — scrollable on mobile */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 shrink-0">
@@ -146,7 +170,7 @@ export function ScholarTable({ students }: ScholarTableProps) {
                   const phaseConfig = PHASE_CONFIG[student.currentPhase];
                   const statusConfig = STATUS_COLOR_CONFIG[student.statusColor];
                   const supervisor = student.supervisorId
-                    ? SUPERVISOR_REGISTRY.get(student.supervisorId)
+                    ? supervisorMap.get(student.supervisorId)
                     : undefined;
                   return (
                     <TableRow

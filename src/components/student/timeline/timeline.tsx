@@ -7,7 +7,7 @@ import {
   Circle,
   Lock,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -25,35 +25,54 @@ import { PhaseSeminar } from "./phase-seminar";
 interface TimelineProps {
   steps: TimelineStep[];
   studentId: string;
+  onRefresh?: () => void;
 }
 
 function getPhaseComponent(
   step: TimelineStep,
-  onComplete: (outcome?: "satisfactory") => void,
+  studentId: string,
+  onRefresh: () => void,
 ) {
   const isCompleted = step.status === "completed";
 
   if (step.title.includes("Course Work")) {
     return (
-      <PhaseCourseWork isCompleted={isCompleted} onComplete={onComplete} />
+      <PhaseCourseWork
+        scholarId={studentId}
+        isCompleted={isCompleted}
+        onRefresh={onRefresh}
+      />
     );
   }
   if (step.title.includes("RAC")) {
-    return <PhaseRac isCompleted={isCompleted} onComplete={onComplete} />;
+    return (
+      <PhaseRac
+        scholarId={studentId}
+        isCompleted={isCompleted}
+        onRefresh={onRefresh}
+      />
+    );
   }
   if (step.title.includes("Progress Seminar")) {
     const match = step.title.match(/Seminar (\d+)/);
     const seminarNumber = match ? Number.parseInt(match[1], 10) : 1;
     return (
       <PhaseSeminar
+        scholarId={studentId}
         seminarNumber={seminarNumber}
         isCompleted={isCompleted}
-        onComplete={(outcome) => onComplete(outcome)}
+        onRefresh={onRefresh}
       />
     );
   }
   if (step.title.includes("Submission") || step.title.includes("Defense")) {
-    return <PhaseDefense isCompleted={isCompleted} onComplete={onComplete} />;
+    return (
+      <PhaseDefense
+        scholarId={studentId}
+        isCompleted={isCompleted}
+        onRefresh={onRefresh}
+      />
+    );
   }
   return null;
 }
@@ -79,7 +98,6 @@ function StepIndicator({
       </div>
     );
   }
-  // locked
   return (
     <div className="flex items-center justify-center w-10 h-10 rounded-full bg-muted text-muted-foreground border-2 border-border shrink-0 z-10">
       <Lock className="w-4 h-4" />
@@ -87,7 +105,7 @@ function StepIndicator({
   );
 }
 
-export function Timeline({ steps: initialSteps }: TimelineProps) {
+export function Timeline({ steps: initialSteps, studentId, onRefresh }: TimelineProps) {
   const [steps, setSteps] = useState(initialSteps);
   const [expandedId, setExpandedId] = useState<string>(
     () => initialSteps.find((s) => s.status === "active")?.id ?? "",
@@ -96,65 +114,25 @@ export function Timeline({ steps: initialSteps }: TimelineProps) {
   const completedCount = steps.filter((s) => s.status === "completed").length;
   const progressPercent = Math.round((completedCount / steps.length) * 100);
 
-  const handleComplete = (stepId: string, outcome?: "satisfactory") => {
-    setSteps((prev) => {
-      const idx = prev.findIndex((s) => s.id === stepId);
-      if (idx === -1) return prev;
+  useEffect(() => {
+    setSteps(initialSteps);
+    const active = initialSteps.find((s) => s.status === "active");
+    if (active) {
+      setExpandedId(active.id);
+    }
+  }, [initialSteps]);
 
-      const completedStep = prev[idx];
-      const isSeminar = completedStep.title.includes("Progress Seminar");
-
-      const updated: TimelineStep[] = prev.map((s, i) => {
-        if (i === idx)
-          return {
-            ...s,
-            status: "completed" as const,
-            date: new Date().toLocaleDateString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-            }),
-          };
-        return s;
-      });
-
-      if (isSeminar && outcome === "satisfactory") {
-        const seminarMatch = completedStep.title.match(/Seminar (\d+)/);
-        const nextNum = seminarMatch
-          ? Number.parseInt(seminarMatch[1], 10) + 1
-          : 2;
-        const defenseIdx = updated.findIndex(
-          (s) => s.title.includes("Submission") || s.title.includes("Defense"),
-        );
-        const newSeminar: TimelineStep = {
-          id: `seminar-${nextNum}-${Date.now()}`,
-          title: `Phase 3: Progress Seminar ${nextNum}`,
-          description: `${nextNum === 2 ? "Second" : nextNum === 3 ? "Third" : `${nextNum}th`} 6-monthly review with RAC committee.`,
-          status: "active",
-          actions: [
-            { label: "Upload Progress Report", type: "upload", isDone: false },
-            {
-              label: "Seminar Outcome: Satisfactory",
-              type: "toggle",
-              isDone: false,
-            },
-          ],
-        };
-        const insertAt = defenseIdx === -1 ? updated.length : defenseIdx;
-        updated.splice(insertAt, 0, newSeminar);
-        setExpandedId(newSeminar.id);
-      } else {
-        const nextIdx = idx + 1;
-        if (nextIdx < updated.length) {
-          updated[nextIdx] = { ...updated[nextIdx], status: "active" };
+  useEffect(() => {
+    if (expandedId) {
+      const timer = setTimeout(() => {
+        const el = document.getElementById(`step-${expandedId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
         }
-        const nextActive = updated.find((s) => s.status === "active");
-        if (nextActive) setExpandedId(nextActive.id);
-      }
-
-      return updated;
-    });
-  };
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [expandedId]);
 
   const toggleExpand = (stepId: string, status: TimelineStep["status"]) => {
     if (status === "locked") return;
@@ -189,18 +167,20 @@ export function Timeline({ steps: initialSteps }: TimelineProps) {
         <div className="space-y-4">
           {steps.map((step, index) => {
             const isOpen = expandedId === step.id;
-            const phaseContent = getPhaseComponent(step, (outcome) =>
-              handleComplete(step.id, outcome),
+            const phaseContent = getPhaseComponent(
+              step,
+              studentId,
+              onRefresh || (() => {})
             );
 
             return (
-              <div key={step.id} className="relative flex gap-4">
+              <div key={step.id} id={`step-${step.id}`} className="relative flex gap-4">
                 {/* Step indicator */}
                 <div className="shrink-0 mt-4 relative z-10">
                   <StepIndicator status={step.status} index={index} />
                 </div>
 
-                {/* Step card — Card is the visual container, not the button */}
+                {/* Step card */}
                 <div className="flex-1 min-w-0">
                   <Card
                     className={cn(
@@ -212,7 +192,7 @@ export function Timeline({ steps: initialSteps }: TimelineProps) {
                       step.status !== "locked" && "hover:shadow-md",
                     )}
                   >
-                    {/* Clickable header row — button wraps ONLY the header, not the content */}
+                    {/* Clickable header row */}
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <button
@@ -283,10 +263,29 @@ export function Timeline({ steps: initialSteps }: TimelineProps) {
                       )}
                     </Tooltip>
 
-                    {/* Expanded content — sibling to the button, outside it */}
-                    {isOpen && phaseContent && (
+                    {/* Expanded content */}
+                    {isOpen && phaseContent && step.status !== "locked" && (
                       <div className="px-5 pb-5 border-t border-border/60 bg-muted/10">
                         {phaseContent}
+                      </div>
+                    )}
+
+                    {/* Locked state actions preview */}
+                    {step.status === "locked" && step.actions && step.actions.length > 0 && (
+                      <div className="px-5 pb-4 pt-1">
+                        <div className="p-3 rounded-xl border border-dashed border-border bg-muted/30 space-y-2.5">
+                          <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest pl-1">Upcoming Requirements</p>
+                          <div className="space-y-1.5">
+                            {step.actions.map((action, i) => (
+                              <div key={i} className="flex items-center gap-2.5 opacity-60">
+                                <div className="w-5 h-5 rounded-md border border-muted-foreground/40 flex items-center justify-center shrink-0 bg-muted/50">
+                                  <Lock className="w-3 h-3 text-muted-foreground" />
+                                </div>
+                                <span className="text-sm font-medium text-muted-foreground">{action.label}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
                       </div>
                     )}
                   </Card>

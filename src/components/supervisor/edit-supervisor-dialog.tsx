@@ -13,16 +13,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { registerSupervisor, updateSupervisor } from "@/data/mockData";
-import { type Supervisor, SupervisorSchema } from "@/lib/validators";
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function generateId(): string {
-  return `sup-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-}
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import api from "@/lib/api";
+import {
+  type Supervisor,
+  CreateSupervisorInputSchema,
+  UpdateSupervisorInputSchema,
+} from "@/lib/validators";
 
 type Mode = "create" | "edit";
 
@@ -39,7 +42,7 @@ type FormFields = {
   email: string;
   contactNumber: string;
   department: string;
-  designation: string;
+  designation: "" | Supervisor["designation"];
   areasOfInterest: string;
   website: string;
 };
@@ -62,17 +65,13 @@ function fieldsFromSupervisor(s: Supervisor): FormFields {
   return {
     name: s.name,
     email: s.email,
-    contactNumber: s.contactNumber,
+    contactNumber: s.contactNumber ?? "",
     department: s.department ?? "",
     designation: s.designation ?? "",
-    areasOfInterest: s.areasOfInterest,
+    areasOfInterest: s.areasOfInterest ?? "",
     website: s.website ?? "",
   };
 }
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
 
 export function EditSupervisorDialog({
   open,
@@ -103,18 +102,21 @@ export function EditSupervisorDialog({
   }
 
   function validate(): boolean {
-    const result = SupervisorSchema.safeParse({
-      id: supervisor?.id ?? generateId(),
+    const payload = {
       name: fields.name,
       email: fields.email,
-      contactNumber: fields.contactNumber,
-      department: fields.department || undefined,
+      websiteLink: fields.website || undefined,
       designation: fields.designation || undefined,
-      areasOfInterest: fields.areasOfInterest,
-      website: fields.website || null,
-      profilePicture: null,
-      assignedStudents: supervisor?.assignedStudents ?? [],
-    });
+      department: fields.department || undefined,
+      interestArea: fields.areasOfInterest
+        .split(",")
+        .map((i) => i.trim())
+        .filter(Boolean),
+      phoneNumber: fields.contactNumber,
+    };
+
+    const schema = mode === "create" ? CreateSupervisorInputSchema : UpdateSupervisorInputSchema;
+    const result = schema.safeParse(payload);
 
     if (result.success) {
       setErrors({});
@@ -123,44 +125,60 @@ export function EditSupervisorDialog({
 
     const newErrors: FormErrors = {};
     for (const issue of result.error.issues) {
-      const key = issue.path[0] as keyof FormFields;
-      if (key && !newErrors[key]) newErrors[key] = issue.message;
+      const pathField = issue.path[0];
+      let key: keyof FormFields;
+      if (pathField === "websiteLink") key = "website";
+      else if (pathField === "phoneNumber") key = "contactNumber";
+      else if (pathField === "interestArea") key = "areasOfInterest";
+      else key = pathField as keyof FormFields;
+
+      if (!newErrors[key]) newErrors[key] = issue.message;
     }
     setErrors(newErrors);
     return false;
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!validate()) return;
-    setSaving(true);
 
-    const updated: Supervisor = {
-      id: supervisor?.id ?? generateId(),
+    const payload = {
       name: fields.name,
       email: fields.email,
-      contactNumber: fields.contactNumber,
-      department: fields.department || undefined,
+      websiteLink: fields.website,
       designation: fields.designation || undefined,
-      areasOfInterest: fields.areasOfInterest,
-      website: fields.website || null,
-      profilePicture: supervisor?.profilePicture ?? null,
-      assignedStudents: supervisor?.assignedStudents ?? [],
+      department: fields.department,
+      interestArea: fields.areasOfInterest
+        .split(",")
+        .map((i) => i.trim())
+        .filter(Boolean),
+      phoneNumber: fields.contactNumber,
     };
 
-    if (mode === "create") {
-      registerSupervisor(updated);
-    } else {
-      updateSupervisor(updated);
+    try {
+      setSaving(true);
+      if (mode === "create") {
+        const parsedPayload = CreateSupervisorInputSchema.parse(payload);
+        const newSup = await api.supervisors.create(parsedPayload);
+        onSave?.(newSup);
+        onOpenChange(false);
+        toast.success(`Supervisor "${newSup.name}" added successfully`);
+      } else {
+        const parsedPayload = UpdateSupervisorInputSchema.parse(payload);
+        const updatedSup = await api.supervisors.update(
+          supervisor!._id || supervisor!.id,
+          parsedPayload,
+        );
+        onSave?.(updatedSup);
+        onOpenChange(false);
+        toast.success("Supervisor profile updated");
+      }
+    } catch (err: any) {
+      toast.error(mode === "create" ? "Failed to add supervisor" : "Failed to update supervisor", {
+        description: err.response?.data?.message || err.message || "An error occurred",
+      });
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
-    onSave?.(updated);
-    onOpenChange(false);
-    toast.success(
-      mode === "create"
-        ? `Supervisor "${updated.name}" added successfully`
-        : `Supervisor profile updated`,
-    );
   }
 
   return (
@@ -190,22 +208,28 @@ export function EditSupervisorDialog({
                   placeholder="Dr. Anand Kulkarni"
                   className="h-11 text-base"
                 />
-                {errors.name && (
-                  <p className="text-sm text-red-600">{errors.name}</p>
-                )}
+                {errors.name && <p className="text-sm text-red-600">{errors.name}</p>}
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="sup-designation" className="text-base">
                   Designation
                 </Label>
-                <Input
-                  id="sup-designation"
+                <Select
                   value={fields.designation}
-                  onChange={(e) => set("designation", e.target.value)}
-                  placeholder="Associate Professor"
-                  className="h-11 text-base"
-                />
+                  onValueChange={(v) => set("designation", v === "__none__" ? "" : v)}
+                >
+                  <SelectTrigger id="sup-designation" className="h-11 text-base">
+                    <SelectValue placeholder="Select designation" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">None</SelectItem>
+                    <SelectItem value="Professor">Professor</SelectItem>
+                    <SelectItem value="Associate Professor">Associate Professor</SelectItem>
+                    <SelectItem value="Assistant Professor">Assistant Professor</SelectItem>
+                    <SelectItem value="Lecturer">Lecturer</SelectItem>
+                  </SelectContent>
+                </Select>
                 {errors.designation && (
                   <p className="text-sm text-red-600">{errors.designation}</p>
                 )}
@@ -213,7 +237,7 @@ export function EditSupervisorDialog({
 
               <div className="space-y-1.5">
                 <Label htmlFor="sup-department" className="text-base">
-                  Department
+                  Department <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="sup-department"
@@ -236,7 +260,7 @@ export function EditSupervisorDialog({
             </h3>
             <div className="space-y-1.5">
               <Label htmlFor="sup-areas" className="text-base">
-                Areas of Interest
+                Areas of Interest (comma separated) <span className="text-red-500">*</span>
               </Label>
               <Textarea
                 id="sup-areas"
@@ -270,20 +294,18 @@ export function EditSupervisorDialog({
                   placeholder="faculty@mitwpu.edu.in"
                   className="h-11 text-base"
                 />
-                {errors.email && (
-                  <p className="text-sm text-red-600">{errors.email}</p>
-                )}
+                {errors.email && <p className="text-sm text-red-600">{errors.email}</p>}
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="sup-phone" className="text-base">
-                  Contact Number
+                  Contact Number (10 digits) <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="sup-phone"
                   value={fields.contactNumber}
                   onChange={(e) => set("contactNumber", e.target.value)}
-                  placeholder="+91 98600 00000"
+                  placeholder="9860000000"
                   className="h-11 text-base"
                 />
                 {errors.contactNumber && (
@@ -293,7 +315,7 @@ export function EditSupervisorDialog({
 
               <div className="sm:col-span-2 space-y-1.5">
                 <Label htmlFor="sup-website" className="text-base">
-                  Website
+                  Website URL <span className="text-red-500">*</span>
                 </Label>
                 <Input
                   id="sup-website"
@@ -303,9 +325,7 @@ export function EditSupervisorDialog({
                   placeholder="https://mitwpu.edu.in/faculty/..."
                   className="h-11 text-base"
                 />
-                {errors.website && (
-                  <p className="text-sm text-red-600">{errors.website}</p>
-                )}
+                {errors.website && <p className="text-sm text-red-600">{errors.website}</p>}
               </div>
             </div>
           </section>
@@ -317,16 +337,12 @@ export function EditSupervisorDialog({
             variant="outline"
             size="lg"
             onClick={() => onOpenChange(false)}
+            disabled={saving}
           >
             Cancel
           </Button>
-          <Button
-            type="button"
-            size="lg"
-            onClick={handleSave}
-            disabled={saving}
-          >
-            {mode === "create" ? "Add Supervisor" : "Save Changes"}
+          <Button type="button" size="lg" onClick={handleSave} disabled={saving}>
+            {saving ? "Saving..." : mode === "create" ? "Add Supervisor" : "Save Changes"}
           </Button>
         </DialogFooter>
       </DialogContent>

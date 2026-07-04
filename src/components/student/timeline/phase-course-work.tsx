@@ -2,23 +2,28 @@
 
 import { CheckCircle2, Download, FileText, UploadCloud } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { downloadFile } from "@/lib/utils";
+import api from "@/lib/api";
 
 interface PhaseCourseWorkProps {
+  scholarId: string;
   isCompleted?: boolean;
-  onComplete?: () => void;
+  onRefresh?: () => void;
 }
 
 type UploadedFile = { name: string; file: File };
 
 export function PhaseCourseWork({
+  scholarId,
   isCompleted,
-  onComplete,
+  onRefresh,
 }: PhaseCourseWorkProps) {
   const [marksheetFile, setMarksheetFile] = useState<UploadedFile | null>(null);
   const [examCleared, setExamCleared] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const canProceed = !!marksheetFile && examCleared;
 
@@ -43,6 +48,28 @@ export function PhaseCourseWork({
       </div>
     );
   }
+
+  const handleSubmit = async () => {
+    if (!marksheetFile) return;
+    try {
+      setSubmitting(true);
+      const marksheetUrl = await api.uploads.uploadFile(marksheetFile.file, "marksheets");
+      await api.phases.phase1.create({
+        scholarId,
+        markSheetURL: marksheetUrl,
+        submissionDate: new Date().toISOString(),
+        status: "approved",
+      });
+      toast.success("Coursework phase approved!");
+      onRefresh?.();
+    } catch (err: any) {
+      toast.error("Failed to submit coursework details", {
+        description: err.response?.data?.message || err.message || "An error occurred",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="pt-4 space-y-4">
@@ -79,6 +106,7 @@ export function PhaseCourseWork({
                   size="sm"
                   className="shrink-0 h-7 text-xs"
                   onClick={() => setMarksheetFile(null)}
+                  disabled={submitting}
                 >
                   Change
                 </Button>
@@ -97,6 +125,7 @@ export function PhaseCourseWork({
                 type="file"
                 accept=".pdf"
                 className="hidden"
+                disabled={submitting}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) setMarksheetFile({ name: file.name, file });
@@ -120,6 +149,7 @@ export function PhaseCourseWork({
                 : "border-border bg-muted/20"
             }`}
             onClick={() => setExamCleared((v) => !v)}
+            disabled={submitting}
           >
             <div>
               <p
@@ -137,6 +167,7 @@ export function PhaseCourseWork({
               checked={examCleared}
               onCheckedChange={setExamCleared}
               aria-label="Course work exam cleared"
+              disabled={submitting}
             />
           </button>
         </div>
@@ -155,12 +186,12 @@ export function PhaseCourseWork({
         </p>
         <Button
           type="button"
-          disabled={!canProceed}
-          onClick={onComplete}
+          disabled={!canProceed || submitting}
+          onClick={handleSubmit}
           className="h-10 px-5 gap-2 shrink-0"
         >
           <CheckCircle2 className="w-4 h-4" />
-          Proceed to Phase 2
+          {submitting ? "Submitting..." : "Proceed to Phase 2"}
         </Button>
       </div>
     </div>
