@@ -109,14 +109,15 @@
   }
 
   /* Ensure minimum touch targets for buttons, links, inputs — accessibility for aged users */
-  button,
+  /* button,
   [role="button"],
   a,
   input,
   select,
   textarea {
     min-height: 44px;
-  }
+  } */
+   /* Note: Might have to uncomment this again */
 
   /* Override for icon-only or very small inline elements */
   .touch-compact {

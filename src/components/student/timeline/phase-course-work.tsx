@@ -141,15 +141,21 @@ export function PhaseCourseWork({
           <p className="text-xs text-muted-foreground">
             Confirm the scholar has cleared all course work exams.
           </p>
-          <button
-            type="button"
+          <div
+            role="button"
+            tabIndex={0}
             className={`flex items-center justify-between p-4 rounded-xl border-2 transition-colors cursor-pointer h-28 w-full text-left ${
               examCleared
                 ? "border-green-400 bg-green-50"
                 : "border-border bg-muted/20"
             }`}
             onClick={() => setExamCleared((v) => !v)}
-            disabled={submitting}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                setExamCleared((v) => !v);
+              }
+            }}
           >
             <div>
               <p
@@ -169,7 +175,7 @@ export function PhaseCourseWork({
               aria-label="Course work exam cleared"
               disabled={submitting}
             />
-          </button>
+          </div>
         </div>
       </div>
 
