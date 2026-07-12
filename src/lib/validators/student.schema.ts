@@ -68,6 +68,10 @@ export const StudentSchema = studentBaseSchema.transform((student) => {
     student.currentPhase ??
     (backendPhase ? backendToUiPhase[backendPhase] : "Course Work");
 
+  const rawSupervisor = student.supervisorId;
+  const isPopulated =
+    rawSupervisor && typeof rawSupervisor === "object" && rawSupervisor._id;
+
   return {
     ...student,
     _id: student._id ?? student.id ?? "",
@@ -88,7 +92,8 @@ export const StudentSchema = studentBaseSchema.transform((student) => {
     statusColor: student.statusColor ?? "gray",
     detailedStatus: student.detailedStatus ?? "Status not available",
     lastActivityDate: student.lastActivityDate ?? "",
-    supervisorId: student.supervisorId,
+    supervisorId: isPopulated ? rawSupervisor._id : (rawSupervisor ?? undefined),
+    supervisor: isPopulated ? rawSupervisor : undefined,
     profilePicture: student.profilePicture,
     dateOfBirth: student.dateOfBirth,
     admissionDate: student.admissionDate,

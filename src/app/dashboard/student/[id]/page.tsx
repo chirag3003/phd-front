@@ -269,7 +269,9 @@ export default function StudentDetailPage({
       const scholar = await api.scholars.getById(id);
       setStudent(scholar);
 
-      if (scholar.supervisorId) {
+      if (scholar.supervisor) {
+        setSupervisor(scholar.supervisor);
+      } else if (scholar.supervisorId) {
         try {
           const sup = await api.supervisors.getById(scholar.supervisorId);
           setSupervisor(sup);
