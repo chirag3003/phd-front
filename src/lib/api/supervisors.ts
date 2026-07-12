@@ -26,13 +26,13 @@ export class Supervisors {
   async create(data: CreateSupervisorInput): Promise<Supervisor> {
     CreateSupervisorInputSchema.parse(data);
     const res = await this.axios.post("/supervisors", data);
-    return SupervisorSchema.parse(res.data);
+    return createApiResponseSchema(SupervisorSchema).parse(res.data).data;
   }
 
   async update(id: string, data: UpdateSupervisorInput): Promise<Supervisor> {
     UpdateSupervisorInputSchema.parse(data);
     const res = await this.axios.put(`/supervisors/${id}`, data);
-    return SupervisorSchema.parse(res.data);
+    return createApiResponseSchema(SupervisorSchema).parse(res.data).data;
   }
 
   async delete(id: string): Promise<string> {

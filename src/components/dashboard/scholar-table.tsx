@@ -169,9 +169,11 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
                 filtered.map((student) => {
                   const phaseConfig = PHASE_CONFIG[student.currentPhase];
                   const statusConfig = STATUS_COLOR_CONFIG[student.statusColor];
-                  const supervisor = student.supervisorId
-                    ? supervisorMap.get(student.supervisorId)
-                    : undefined;
+                  const supervisor =
+                    student.supervisor ??
+                    (student.supervisorId
+                      ? supervisorMap.get(student.supervisorId)
+                      : undefined);
                   return (
                     <TableRow
                       key={student.id}
