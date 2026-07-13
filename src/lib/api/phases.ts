@@ -34,12 +34,12 @@ class PhaseApi<T extends z.ZodTypeAny, C extends z.ZodTypeAny> {
   async create(data: z.infer<C>): Promise<z.infer<T>> {
     this.createSchema.parse(data);
     const res = await this.axios.post(`/${this.phase}`, data);
-    return this.schema.parse(res.data);
+    return (createApiResponseSchema(this.schema).parse(res.data) as { data: z.infer<T> }).data;
   }
 
   async update(id: string, data: Partial<z.infer<C>>): Promise<z.infer<T>> {
     const res = await this.axios.put(`/${this.phase}/${id}`, data);
-    return this.schema.parse(res.data);
+    return (createApiResponseSchema(this.schema).parse(res.data) as { data: z.infer<T> }).data;
   }
 }
 
@@ -69,12 +69,12 @@ class Phase3Api {
   async create(data: CreatePhase3Input): Promise<Phase3> {
     this.createSchema.parse(data);
     const res = await this.axios.post(`/${this.phase}`, data);
-    return this.schema.parse(res.data);
+    return (createApiResponseSchema(this.schema).parse(res.data) as { data: Phase3 }).data;
   }
 
   async update(id: string, data: Partial<CreatePhase3Input>): Promise<Phase3> {
     const res = await this.axios.put(`/${this.phase}/${id}`, data);
-    return this.schema.parse(res.data);
+    return (createApiResponseSchema(this.schema).parse(res.data) as { data: Phase3 }).data;
   }
 }
 

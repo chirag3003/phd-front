@@ -144,9 +144,9 @@ export function EditScholarDialog({ student, onSave }: EditScholarDialogProps) {
       email: result.data.email,
       phoneNumber: result.data.contactNumber,
       category:
-        !result.data.caste
+        !result.data.caste || result.data.caste === "Other"
           ? undefined
-          : (result.data.caste as any),
+          : result.data.caste,
       specialization: result.data.major,
       supervisorId:
         form.supervisorId === "__none__" || !form.supervisorId

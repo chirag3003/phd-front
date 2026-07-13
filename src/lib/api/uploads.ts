@@ -1,5 +1,6 @@
 import type { Axios } from "axios";
 import { z } from "zod";
+import { createApiResponseSchema } from "../validators/api.schema";
 
 const PresignResponseSchema = z.object({
   uploadUrl: z.string().url(),
@@ -17,7 +18,7 @@ export class Uploads {
       folder,
     });
 
-    const { uploadUrl, fileUrl } = PresignResponseSchema.parse(presignRes.data.data);
+    const { uploadUrl, fileUrl } = createApiResponseSchema(PresignResponseSchema).parse(presignRes.data).data;
 
     await fetch(uploadUrl, {
       method: "PUT",
