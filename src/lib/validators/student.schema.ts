@@ -90,7 +90,7 @@ export const StudentSchema = studentBaseSchema.transform((student) => {
     specialization: student.specialization ?? student.major,
     major: student.major ?? student.specialization,
     statusColor: student.statusColor ?? "gray",
-    detailedStatus: student.detailedStatus ?? "Status not available",
+    detailedStatus: student.detailedStatus ?? "Awaiting Update",
     lastActivityDate: student.lastActivityDate ?? "",
     supervisorId: isPopulated ? rawSupervisor._id : (rawSupervisor ?? undefined),
     supervisor: isPopulated ? rawSupervisor : undefined,
@@ -160,27 +160,27 @@ export const PHASE_CONFIG: Record<
   "Course Work": {
     label: "Course Work",
     color: "blue",
-    badgeClass: "bg-blue-100 text-blue-800 border-blue-200",
+    badgeClass: "bg-blue-50 text-blue-700 border border-blue-100",
   },
   "Research (RAC)": {
     label: "Research (RAC)",
     color: "purple",
-    badgeClass: "bg-purple-100 text-purple-800 border-purple-200",
+    badgeClass: "bg-purple-50 text-purple-700 border border-purple-100",
   },
   "Progress Loop": {
     label: "Progress Loop",
     color: "orange",
-    badgeClass: "bg-orange-100 text-orange-800 border-orange-200",
+    badgeClass: "bg-orange-50 text-orange-700 border border-orange-100",
   },
   "Thesis Submission": {
     label: "Thesis Submission",
     color: "amber",
-    badgeClass: "bg-amber-100 text-amber-800 border-amber-200",
+    badgeClass: "bg-amber-50 text-amber-700 border border-amber-100",
   },
   Defense: {
     label: "Defense",
     color: "green",
-    badgeClass: "bg-green-100 text-green-800 border-green-200",
+    badgeClass: "bg-emerald-50 text-emerald-700 border border-emerald-100",
   },
 };
 
@@ -190,22 +190,22 @@ export const STATUS_COLOR_CONFIG: Record<
 > = {
   red: {
     dotClass: "bg-red-500",
-    textClass: "text-red-700",
-    rowClass: "hover:bg-red-50/30",
+    textClass: "text-red-600",
+    rowClass: "",
   },
   green: {
-    dotClass: "bg-green-500",
-    textClass: "text-green-700",
-    rowClass: "hover:bg-green-50/30",
+    dotClass: "bg-emerald-500",
+    textClass: "text-emerald-600",
+    rowClass: "",
   },
   yellow: {
-    dotClass: "bg-yellow-500",
-    textClass: "text-yellow-700",
-    rowClass: "hover:bg-yellow-50/30",
+    dotClass: "bg-amber-500",
+    textClass: "text-amber-600",
+    rowClass: "",
   },
   gray: {
     dotClass: "bg-gray-400",
-    textClass: "text-gray-600",
-    rowClass: "hover:bg-gray-50/50",
+    textClass: "text-gray-500",
+    rowClass: "",
   },
 };

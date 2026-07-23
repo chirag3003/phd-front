@@ -352,7 +352,7 @@ export default function StudentDetailPage({
   }
 
   return (
-    <div className="max-w-3xl mx-auto pb-20 space-y-6">
+    <div className="w-[90%] max-w-6xl mx-auto pb-20 space-y-8">
       {/* Student header card with breadcrumb */}
       <StudentHeader
         student={student}
@@ -362,9 +362,9 @@ export default function StudentDetailPage({
 
       {/* Timeline */}
       <div>
-        <div className="mb-5">
-          <h2 className="text-xl font-semibold text-foreground">PhD Lifecycle Timeline</h2>
-          <p className="text-sm text-muted-foreground mt-1">
+        <div className="mb-6">
+          <h2 className="text-[22px] font-bold text-foreground tracking-tight">PhD Lifecycle Timeline</h2>
+          <p className="text-sm text-muted-foreground mt-1.5">
             The workflow is sequential — each phase must be completed before the next unlocks.
           </p>
         </div>

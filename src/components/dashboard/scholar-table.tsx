@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarDays, Search, UserCheck } from "lucide-react";
+import { ArrowRight, Clock, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn, getInitials } from "@/lib/utils";
+import { cn, formatPRN, formatRelativeDate, getInitials } from "@/lib/utils";
 import {
   type LifecyclePhase,
   PHASE_CONFIG,
@@ -67,18 +67,18 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {/* ── Search + Filter Bar ── */}
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
         {/* Search */}
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
           <Input
             type="search"
             placeholder="Search by name or PRN..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-11 text-base"
+            className="pl-10 h-[44px] rounded-[12px] text-sm bg-card border-border/80 shadow-sm focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary/50 transition-all duration-200"
           />
         </div>
 
@@ -87,7 +87,7 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
           value={filterYear === "All" ? "All" : filterYear.toString()}
           onValueChange={(val) => setFilterYear(val === "All" ? "All" : Number(val))}
         >
-          <SelectTrigger className="h-11 w-full sm:w-[140px] shrink-0 text-base">
+          <SelectTrigger className="h-[44px] w-full sm:w-[150px] shrink-0 text-sm rounded-[12px] bg-card border-border/80 shadow-sm">
             <SelectValue placeholder="Batch Year" />
           </SelectTrigger>
           <SelectContent>
@@ -110,10 +110,10 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
                 type="button"
                 onClick={() => setFilterPhase(phase as LifecyclePhase | "All")}
                 className={cn(
-                  "shrink-0 px-4 h-10 rounded-full text-sm font-medium border transition-all duration-150 whitespace-nowrap",
+                  "shrink-0 px-4 h-[44px] rounded-[12px] text-sm font-medium border transition-all duration-200 whitespace-nowrap",
                   isSelected
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-background text-muted-foreground border-border hover:border-primary/50 hover:text-foreground",
+                    ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/20"
+                    : "bg-card text-muted-foreground border-border/80 shadow-sm hover:border-primary/40 hover:text-foreground hover:shadow-md",
                 )}
               >
                 {phase}
@@ -124,27 +124,27 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
       </div>
 
       {/* ── Table ── */}
-      <div className="rounded-xl border border-border overflow-hidden bg-card shadow-sm">
+      <div className="rounded-[18px] border border-border/60 overflow-hidden bg-card shadow-[0_1px_3px_rgba(0,0,0,0.04),0_4px_12px_rgba(0,0,0,0.03)]">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="py-4 text-sm font-semibold text-foreground w-[30%]">
+              <TableRow className="bg-muted/30 hover:bg-muted/30 border-b border-border/50">
+                <TableHead className="py-4 pl-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[28%]">
                   Scholar
                 </TableHead>
-                <TableHead className="py-4 text-sm font-semibold text-foreground w-[18%]">
+                <TableHead className="py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[15%]">
                   Current Phase
                 </TableHead>
-                <TableHead className="py-4 text-sm font-semibold text-foreground w-[22%]">
+                <TableHead className="py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[18%]">
                   Status
                 </TableHead>
-                <TableHead className="py-4 text-sm font-semibold text-foreground w-[16%]">
+                <TableHead className="py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[16%]">
                   Supervisor
                 </TableHead>
-                <TableHead className="py-4 text-sm font-semibold text-foreground w-[10%]">
+                <TableHead className="py-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider w-[13%]">
                   Last Activity
                 </TableHead>
-                <TableHead className="py-4 pr-6 text-sm font-semibold text-foreground text-right w-[8%]">
+                <TableHead className="py-4 pr-6 text-xs font-semibold text-muted-foreground uppercase tracking-wider text-right w-[10%]">
                   Action
                 </TableHead>
               </TableRow>
@@ -154,14 +154,18 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
                 <TableRow>
                   <TableCell
                     colSpan={6}
-                    className="text-center py-16 text-muted-foreground"
+                    className="text-center py-20 text-muted-foreground"
                   >
-                    <div className="flex flex-col items-center gap-2">
-                      <Search className="w-8 h-8 opacity-30" />
-                      <p className="text-base font-medium">No scholars found</p>
-                      <p className="text-sm">
-                        Try adjusting your search or filter.
-                      </p>
+                    <div className="flex flex-col items-center gap-3">
+                      <div className="w-12 h-12 rounded-full bg-muted/60 flex items-center justify-center">
+                        <Search className="w-5 h-5 opacity-40" />
+                      </div>
+                      <div>
+                        <p className="text-base font-medium text-foreground/80">No scholars found</p>
+                        <p className="text-sm mt-0.5">
+                          Try adjusting your search or filter criteria.
+                        </p>
+                      </div>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -177,37 +181,34 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
                   return (
                     <TableRow
                       key={student.id}
-                      className={cn(
-                        "cursor-pointer transition-colors border-b border-border/60 last:border-0",
-                        statusConfig.rowClass,
-                      )}
+                      className="cursor-pointer transition-all duration-200 border-b border-border/40 last:border-0 hover:bg-muted/30 group/row"
                     >
                       {/* Scholar details */}
-                      <TableCell className="py-4 pl-6">
+                      <TableCell className="py-5 pl-6">
                         <Link
                           href={`/dashboard/student/${student.id}`}
-                          className="flex items-center gap-3 group"
+                          className="flex items-center gap-3.5 group"
                         >
-                          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary font-bold text-sm shrink-0 border border-primary/15">
+                          {/* Avatar — 44px with gradient bg and soft border */}
+                          <div className="flex items-center justify-center w-11 h-11 rounded-full bg-gradient-to-br from-primary/15 to-primary/5 text-primary font-bold text-sm shrink-0 border border-primary/10 shadow-sm transition-all duration-200 group-hover:shadow-md group-hover:border-primary/25 group-hover:scale-105">
                             {getInitials(student.fullName)}
                           </div>
                           <div className="min-w-0">
-                            <p className="font-semibold text-base text-foreground group-hover:text-primary transition-colors truncate">
+                            <p className="font-semibold text-[15px] text-foreground group-hover:text-primary transition-colors duration-200 truncate leading-tight">
                               {student.fullName}
                             </p>
-                            <p className="text-sm text-muted-foreground">
-                              {student.registrationNumber} ·{" "}
-                              {student.department}
+                            <p className="text-xs text-muted-foreground mt-0.5 tracking-wide font-mono">
+                              {formatPRN(student.registrationNumber)}
                             </p>
                           </div>
                         </Link>
                       </TableCell>
 
-                      {/* Phase badge */}
-                      <TableCell className="py-4">
+                      {/* Phase badge — refined light blue */}
+                      <TableCell className="py-5">
                         <span
                           className={cn(
-                            "inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border",
+                            "inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-semibold tracking-wide",
                             phaseConfig.badgeClass,
                           )}
                         >
@@ -215,12 +216,12 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
                         </span>
                       </TableCell>
 
-                      {/* Status */}
-                      <TableCell className="py-4">
+                      {/* Status — cleaned up with better label */}
+                      <TableCell className="py-5">
                         <div className="flex items-center gap-2">
                           <span
                             className={cn(
-                              "inline-block w-2.5 h-2.5 rounded-full shrink-0",
+                              "inline-block w-2 h-2 rounded-full shrink-0 ring-2 ring-white",
                               statusConfig.dotClass,
                             )}
                           />
@@ -235,42 +236,53 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
                         </div>
                       </TableCell>
 
-                      {/* Supervisor */}
-                      <TableCell className="py-4">
+                      {/* Supervisor — blue name, no icon, "Supervisor" subtitle */}
+                      <TableCell className="py-5">
                         {supervisor ? (
                           <Link
                             href={`/dashboard/supervisors/${supervisor.id}`}
-                            className="flex items-center gap-1.5 text-sm text-indigo-600 hover:text-indigo-800 hover:underline font-medium min-w-0"
+                            className="group/sup min-w-0 block"
                           >
-                            <UserCheck className="w-3.5 h-3.5 shrink-0" />
-                            <span className="truncate">{supervisor.name}</span>
+                            <p className="text-[15px] font-medium text-blue-600 group-hover/sup:text-blue-800 transition-colors duration-150 truncate leading-tight">
+                              {supervisor.name}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                              Supervisor
+                            </p>
                           </Link>
                         ) : (
-                          <span className="text-sm text-muted-foreground italic">
-                            Unassigned
-                          </span>
+                          <div>
+                            <p className="text-[15px] font-medium text-amber-600">
+                              Not Assigned
+                            </p>
+                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                              Supervisor
+                            </p>
+                          </div>
                         )}
                       </TableCell>
 
-                      {/* Last activity */}
-                      <TableCell className="py-4">
-                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                          <CalendarDays className="w-3.5 h-3.5 shrink-0" />
-                          {student.lastActivityDate}
+                      {/* Last activity — relative timestamps */}
+                      <TableCell className="py-5">
+                        <div className="flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 shrink-0 text-muted-foreground/60" />
+                          <span className="text-sm text-muted-foreground">
+                            {formatRelativeDate(student.lastActivityDate)}
+                          </span>
                         </div>
                       </TableCell>
 
-                      {/* Manage button */}
-                      <TableCell className="py-4 pr-6 text-right">
+                      {/* Manage button — enhanced */}
+                      <TableCell className="py-5 pr-6 text-right">
                         <Button
                           asChild
                           variant="outline"
                           size="sm"
-                          className="h-9 gap-1.5 font-medium"
+                          className="h-9 px-4 gap-2 font-medium rounded-[10px] border-border/80 shadow-sm hover:shadow-md hover:border-primary/40 hover:text-primary transition-all duration-200 group/btn"
                         >
                           <Link href={`/dashboard/student/${student.id}`}>
                             Manage
-                            <ArrowRight className="w-4 h-4" />
+                            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover/btn:translate-x-0.5" />
                           </Link>
                         </Button>
                       </TableCell>
@@ -284,14 +296,14 @@ export function ScholarTable({ students, supervisors = [] }: ScholarTableProps) 
 
         {/* Footer */}
         {filtered.length > 0 && (
-          <div className="px-6 py-3 border-t border-border bg-muted/20 flex items-center justify-between">
+          <div className="px-6 py-3.5 border-t border-border/40 bg-muted/15 flex items-center justify-between">
             <p className="text-sm text-muted-foreground">
               Showing{" "}
-              <span className="font-medium text-foreground">
+              <span className="font-semibold text-foreground">
                 {filtered.length}
               </span>{" "}
               of{" "}
-              <span className="font-medium text-foreground">
+              <span className="font-semibold text-foreground">
                 {students.length}
               </span>{" "}
               scholars

@@ -31,22 +31,22 @@ export function SupervisorCard({
 
   if (compact) {
     return (
-      <div className="flex items-start gap-4 p-4 rounded-lg border bg-slate-50">
+      <div className="flex items-center gap-4">
         <Avatar className="h-12 w-12 shrink-0">
-          <AvatarFallback className="bg-indigo-100 text-indigo-700 font-semibold text-base">
+          <AvatarFallback className="bg-gradient-to-br from-primary/15 to-primary/5 text-primary font-semibold text-base border border-primary/10">
             {initials}
           </AvatarFallback>
         </Avatar>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2.5 flex-wrap">
             <Link
               href={`/dashboard/supervisors/${supervisor.id}`}
-              className="text-base font-semibold text-indigo-700 hover:underline leading-tight"
+              className="text-[15px] font-semibold text-blue-600 hover:text-blue-800 transition-colors duration-150 leading-tight"
             >
               {supervisor.name}
             </Link>
             {supervisor.designation && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-[11px] font-medium px-2 py-0.5 rounded-md">
                 {supervisor.designation}
               </Badge>
             )}
